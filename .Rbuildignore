@@ -1,0 +1,4 @@
+^docs$
+^run_app\.R$
+^\.git$
+^\.gitignore$

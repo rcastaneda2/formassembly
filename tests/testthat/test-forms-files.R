@@ -1,0 +1,38 @@
+test_that("pools survive Excel and CSV", {
+  p <- demo_pool(); f <- tempfile(fileext = ".xlsx"); write_xlsx(f, list(a = data.frame(x = 1), Pool = as.data.frame(p)))
+  expect_equal(read_pool(f, sheet = 2), p)
+  f <- tempfile(fileext = ".csv"); write.csv(p, f, row.names = FALSE, na = ""); expect_equal(read_pool(f), p)
+})
+test_that("codes are not mangled", {
+  f <- tempfile(fileext = ".csv"); writeLines(c("item_id,standard,flag,b", "0012,1.1,T,0.5", "100000,1.10,F,1"), f); p <- read_pool(f)
+  expect_equal(p$item_id, c("0012", "100000")); expect_equal(p$standard, c("1.1", "1.10")); expect_equal(p$flag, c("T", "F"))
+  expect_equal(as_pool(data.frame(item_id = c(100000, 2)))$item_id, c("100000", "2"))
+  g <- tempfile(fileext = ".xlsx"); write_xlsx(g, list(a = data.frame(a = "<&\"'>", b = "é", c = NA, d = "z"))); expect_equal(unlist(read_xlsx(g)[1, c("a", "b", "d")], use.names = FALSE), c("<&\"'>", "é", "z"))
+})
+test_that("pool problems are found", {
+  p <- as_pool(data.frame(item_id = c("a", "a", "b", "c", "d"), model = c("2PL", "2PL", "ABC", "3PL", "GRM"), a = c(1, "x", 1, 1, 1), b = 0, c = NA, b1 = c(NA, NA, NA, NA, 1), b2 = c(NA, NA, NA, NA, 0)))
+  v <- validate_pool(p); for (s in c("Duplicate", "Text in numeric column a", "Unknown IRT", "Missing parameters", "not increasing")) expect_match(v$problem, s, all = FALSE)
+  expect_equal(sum(validate_pool(demo_pool())$severity == "error"), 0)
+})
+test_that("approval locks a version, counts exposure and detects changes", {
+  p <- demo_pool(); s <- form_spec(1, 20, eligible = list(status = "operational", max_exposure = 3)); r <- assemble_forms(p, s); j <- new_project("x", p)
+  expect_error(approve_run(j, r, " "), "name"); j <- approve_run(j, r, "A"); at <- match(r$forms$item_id, p$item_id)
+  expect_equal(j$pool$exposure[at], p$exposure[at] + 1); expect_error(approve_run(j, r, "A"), "already|not met")
+  expect_equal(run_pool(j$pool, r)$exposure, p$exposure)
+  expect_true(verify_approvals(j)$intact); j$approved[[1]]$run$forms$item_id[1] <- "other"; expect_false(verify_approvals(j)$intact)
+  short <- r; short$forms <- r$forms[-1, ]; expect_error(approve_run(new_project("x", p), short, "A"), "not met")
+  f <- tempfile(); save_project(j, f); expect_equal(load_project(f)$name, "x"); saveRDS(1, f); expect_error(load_project(f))
+})
+test_that("exports are written and the script bundle reproduces the run", {
+  p <- demo_pool(); t <- target_values(p, 0, length = 20); r <- assemble_forms(p, form_spec(1, 20, constraint("DOK 3", min = 3, condition = "dok == 3"), target_match(0, t$info)))
+  d <- tempfile(); dir.create(d); export_report(file.path(d, "r.docx"), p, r); expect_true("word/media/image3.png" %in% utils::unzip(file.path(d, "r.docx"), list = TRUE)$Name)
+  export_excel(file.path(d, "f.xlsx"), p, r$spec, r$forms); expect_equal(read_xlsx(file.path(d, "f.xlsx"))$item_id, r$forms$item_id)
+  export_script(file.path(d, "s.zip"), p, r); utils::unzip(file.path(d, "s.zip"), exdir = d); e <- new.env(); sys.source(file.path(d, "spec.R"), e)
+  expect_equal(e$spec, r$spec); expect_equal(assemble_forms(read_pool(file.path(d, "pool.csv")), e$spec)$forms, r$forms)
+})
+test_that("uncalibrated pools work", {
+  p <- as.data.frame(demo_pool()); p <- as_pool(p[is.na(p$passage_id) & p$item_type == "MC", c("item_id", "content", "p_value", "pbis")])
+  s <- form_spec(2, 30, objective = target_classical(.55)); expect_lt(system.time(r <- assemble_forms(p, s))[["elapsed"]], 30); e <- evaluate_forms(p, s, r$forms)
+  expect_equal(e$summary$mean_p, c(.55, .55), tolerance = .02); expect_null(e$curves); expect_true(all(e$summary$alpha_estimate > .5))
+  export_report(f <- tempfile(fileext = ".docx"), p, r); expect_gt(file.size(f), 1000)
+})
