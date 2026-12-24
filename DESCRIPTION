@@ -2,7 +2,7 @@ Package: formassembly
 Title: Automated Assembly and Review of Fixed Test Forms
 Version: 0.1.0
 Authors@R: c(
-    person("Ruben", "Castaneda", email = "maintainer@example.org", role = c("aut", "cre")),
+    person("Ruben", "Castaneda", email = "z5rcastaneda@gmail.com", role = c("aut", "cre")),
     person("Hong", "Chen", role = c("ctb", "cph"),
            comment = "Author of mstATA 0.1.0, included in the R/mstata_*.R files"))
 Description: Builds one or more parallel fixed test forms from an item pool with

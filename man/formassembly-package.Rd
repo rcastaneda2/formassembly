@@ -9,7 +9,7 @@
 Builds one or more parallel fixed test forms from an item pool with mixed-integer programming, and provides a 'shiny' application for the whole job: pool checks, blueprint constraints, information and characteristic curve targets, anchors, passages, enemy items, explanations of infeasible specifications, manual review with swaps, independent verification, reports and approved form versions. Also contains the multistage assembly functions of the 'mstATA' package.
 }
 \author{
-\strong{Maintainer}: Ruben Castaneda \email{maintainer@example.org}
+\strong{Maintainer}: Ruben Castaneda \email{z5rcastaneda@gmail.com}
 
 Other contributors:
 \itemize{
