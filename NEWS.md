@@ -2,6 +2,8 @@
 
 First version.
 
+* Fixed: on Windows the app closed as soon as a run started, because the solver log was locked.
+
 Changes to the code taken from mstATA 0.1.0:
 
 * `dplyr`, `rlang` and `ggplot2` are no longer used. `plot_tif()`, `plot_panel_tif()` and `plot_panel_tcc()` draw with base graphics and return the plotted data.
