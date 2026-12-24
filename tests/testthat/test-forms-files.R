@@ -36,3 +36,6 @@ test_that("uncalibrated pools work", {
   expect_equal(e$summary$mean_p, c(.55, .55), tolerance = .02); expect_null(e$curves); expect_true(all(e$summary$alpha_estimate > .5))
   export_report(f <- tempfile(fileext = ".docx"), p, r); expect_gt(file.size(f), 1000)
 })
+test_that("number lists keep repeated values", {
+  expect_equal(parse_nums("0.4, 0.35, 0.4"), c(.4, .35, .4)); expect_error(parse_nums("1, x"), "not numbers")
+})

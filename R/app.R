@@ -37,7 +37,7 @@ ft <- function(d, input = NULL, key = NULL, selected = NULL, html = character(),
 }
 nums <- function(...) { v <- list(...); div(class = "nums", lapply(names(v), function(n) div(tags$b(v[[n]]), span(n)))) }
 parse_ids <- function(s) { v <- trimws(strsplit(s %||% "", "[,;\n\t ]+")[[1]]); unique(v[nzchar(v)]) }
-parse_nums <- function(s) { v <- suppressWarnings(as.numeric(parse_ids(s))); if (anyNA(v)) stop("Some values are not numbers: ", s, call. = FALSE); v }
+parse_nums <- function(s) { v <- trimws(strsplit(s %||% "", "[,;\n\t ]+")[[1]]); v <- v[nzchar(v)]; n <- suppressWarnings(as.numeric(v)); if (anyNA(n)) stop("Some values are not numbers: ", s, call. = FALSE); n }
 na0 <- function(v) if (is.null(v) || !length(v)) NA_real_ else as.numeric(v)
 
 # ---- UI ----------------------------------------------------------------------
