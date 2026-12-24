@@ -41,7 +41,14 @@ use_symphony<-function(A,rhs, sense, obj,lb = NULL, ub = NULL,
   status <- names(result$status)
   has_solution<-!is.null(result[["solution"]]) && is.finite(result[["objval"]])
 
-  if (status == "TM_OPTIMAL_SOLUTION_FOUND") {
+  # changed from mstATA: a solution found before an early stop is kept. SYMPHONY
+  # returns meaningless numbers when it has none, so the solution is verified.
+  usable <- has_solution && solution_holds(result[["solution"]], A, sense, rhs, lb, ub, vtype)
+
+  if (usable && !status %in% c("TM_OPTIMAL_SOLUTION_FOUND", "TM_FEASIBLE_SOLUTION_FOUND")) {
+    message("Symphony stopped early with a usable solution.")
+    status <- if (status == "TM_TARGET_GAP_ACHIEVED") "OPTIMAL" else "FEASIBLE"
+  } else if (status == "TM_OPTIMAL_SOLUTION_FOUND") {
     message("Symphony found an optimal solution.")
     status<-"OPTIMAL"
   } else if (status == "TM_FEASIBLE_SOLUTION_FOUND") {
@@ -53,7 +60,7 @@ use_symphony<-function(A,rhs, sense, obj,lb = NULL, ub = NULL,
   } else if (status == "TM_UNBOUNDED") {
     message("Symphony reports the model is unbounded.")
     status<-"UNBOUNDED"
-  } else if (status == "TM_TIME_LIMIT_EXCEEDED"){
+  } else if (status %in% c("TM_TIME_LIMIT_EXCEEDED", "TM_ITERATION_LIMIT_EXCEEDED")){
     message("Symphone reached time limit.")
     status<-"TIME_LIMIT"
   }else {
@@ -98,4 +105,11 @@ use_symphony<-function(A,rhs, sense, obj,lb = NULL, ub = NULL,
               solution_list = solution_list,
               check = check,
               runtime = runtime))
+}
+
+solution_holds <- function(x, A, sense, rhs, lb, ub, vtype, tol = 1e-6) {
+  if (length(x) != ncol(A) || any(!is.finite(x))) return(FALSE)
+  lhs <- as.vector(A %*% x); slack <- tol * pmax(1, abs(rhs)); whole <- vtype != "C"
+  all(ifelse(sense == "<=", lhs <= rhs + slack, ifelse(sense == ">=", lhs >= rhs - slack, abs(lhs - rhs) <= slack))) &&
+    (is.null(lb) || all(x >= lb - tol)) && (is.null(ub) || all(x <= ub + tol)) && all(abs(x[whole] - round(x[whole])) <= tol)
 }
