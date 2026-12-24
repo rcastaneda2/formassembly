@@ -6,6 +6,16 @@ available_solvers <- function() {
   names(pk)[vapply(pk, requireNamespace, NA, quietly = TRUE)]
 }
 
+# On Windows, HiGHS crashes R when the number of threads changes between solves in
+# one session, so the first number used is kept until R restarts.
+session <- new.env(parent = emptyenv())
+steady_threads <- function(params, windows = .Platform$OS.type == "windows") {
+  k <- params$threads; if (!windows || is.null(k)) return(params)
+  if (is.null(session$threads)) session$threads <- k
+  if (k != session$threads) message("Using ", session$threads, " threads: on Windows the number cannot change until R restarts.")
+  params$threads <- session$threads; params
+}
+
 run_solver <- function(m, s, time_limit = s$time_limit, gap = s$gap, log = FALSE) {
   if (!s$name %in% available_solvers()) stop("Solver not installed: ", s$name, call. = FALSE)
   f <- function() solve_model(m, solver = s$name, time_limit = time_limit, mip_gap = 1e-6,

@@ -16,3 +16,9 @@ test_that("a background run can be stopped", {
 test_that("problems in a background run reach the app", {
   p <- demo_pool(); f <- follow(job_start(p, form_spec(1, 40, constraint("x", min = 1, condition = "nothing == 1")))); expect_equal(f$last$state, "error"); expect_match(f$last$message, "Unknown column")
 })
+test_that("changing the number of threads does not crash R", {
+  p <- demo_pool(); t <- target_values(p, 0, length = 20); s <- form_spec(1, 20, objective = target_match(0, t$info))
+  for (k in c(2, 4, 2, 1)) { s$solver$threads <- k; expect_true(all(assemble_forms(p, s)$check$ok)) }
+  old <- session$threads; on.exit(session$threads <- old); session$threads <- NULL
+  expect_equal(steady_threads(list(threads = 2), TRUE)$threads, 2); expect_message(z <- steady_threads(list(threads = 4), TRUE), "Using 2"); expect_equal(z$threads, 2); expect_equal(steady_threads(list(threads = 4), FALSE)$threads, 4)
+})

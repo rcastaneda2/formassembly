@@ -47,7 +47,7 @@ use_highs<-function(A,rhs, sense, obj,lb, ub,
     highs::highs_solve(L = obj,lower = lb,upper = ub,A = A,
                        rhs = model_rhs,lhs = model_lhs,
                        types = vtype_h,maximum = maximum,
-                       control = params)
+                       control = steady_threads(params))
   }, error = function(e) {
     message("HiGHS failed: ", e$message)
     return(NULL)

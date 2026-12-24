@@ -3,6 +3,7 @@
 First version.
 
 * Fixed: on Windows the app closed as soon as a run started, because the solver log was locked.
+* Fixed: on Windows R crashed when solves with different numbers of threads ran in one session. The first number is now kept.
 
 Changes to the code taken from mstATA 0.1.0:
 
